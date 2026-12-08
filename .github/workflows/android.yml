@@ -5,8 +5,6 @@ on:
     paths:
       - "android/**"
       - ".github/workflows/android.yml"
-    tags:
-      - "v*"
   workflow_dispatch:
 permissions:
   contents: write
@@ -25,31 +23,55 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Assemble debug APK
-        run: gradle -p android assembleDebug
-        env:
-          NX_HOME_URL: https://ns-matrix.github.io/nx-tools/
-      - uses: actions/upload-artifact@v4
+      - name: Compile test APK
+        run: gradle -p android assembleDebug --no-daemon
+      - name: Upload installable test APK
+        uses: actions/upload-artifact@v4
         with:
-          name: NX-Tools-APK
+          name: NX-Tools-v2.1.0-test-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-      - name: Sign and publish V2
-        if: github.ref == 'refs/heads/main'
+      - name: Build and sign production APK when secrets exist
         env:
-          GH_TOKEN: ${{ github.token }}
           KEYSTORE_B64: ${{ secrets.NX_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.NX_KEYSTORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.NX_KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.NX_KEY_ALIAS }}
         run: |
-          test -n "$KEYSTORE_B64" && test -n "$STORE_PASSWORD" && test -n "$KEY_PASSWORD" && test -n "$KEY_ALIAS"
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_PASSWORD" ] || [ -z "$KEY_ALIAS" ]; then
+            echo "Signing secrets not configured; a debug-signed prerelease will be created."
+            exit 0
+          fi
+          gradle -p android assembleRelease --no-daemon
           umask 077
           printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/nx-release.jks"
           trap 'rm -f "$RUNNER_TEMP/nx-release.jks"' EXIT
           SDK="$ANDROID_HOME/build-tools/35.0.0"
-          "$SDK/apksigner" sign --ks "$RUNNER_TEMP/nx-release.jks" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out NX-Tools-v2.apk android/app/build/outputs/apk/debug/app-debug.apk
-          "$SDK/apksigner" verify --verbose NX-Tools-v2.apk
-          if ! gh release view v2.0.0 >/dev/null 2>&1; then
-            gh release create v2.0.0 NX-Tools-v2.apk --target "$GITHUB_SHA" --title "NX Tools V2.0.0" --notes "Offline document editor bundle and update notifications."
+          "$SDK/zipalign" -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/nx-aligned.apk"
+          "$SDK/apksigner" sign --ks "$RUNNER_TEMP/nx-release.jks" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out NX-Tools-v2.1.0.apk "$RUNNER_TEMP/nx-aligned.apk"
+          "$SDK/apksigner" verify --verbose --print-certs NX-Tools-v2.1.0.apk
+      - name: Upload signed APK if configured
+        if: hashFiles('NX-Tools-v2.1.0.apk') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: NX-Tools-v2.1.0-signed
+          path: NX-Tools-v2.1.0.apk
+      - name: Publish V2.1.0 release on main
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v2.1.0 >/dev/null 2>&1; then
+            echo "v2.1.0 release already exists. Keeping original signing identity."
+            exit 0
+          fi
+          if [ -s NX-Tools-v2.1.0.apk ]; then
+            gh release create v2.1.0 NX-Tools-v2.1.0.apk \
+              --target "$GITHUB_SHA" --title "NX Tools V2.1.0" \
+              --notes "Offline-first app launcher, private PDF vault, document editor v6, and Android update downloader. Signed with persistent release key."
+          else
+            cp android/app/build/outputs/apk/debug/app-debug.apk NX-Tools-v2.1.0-test.apk
+            gh release create v2.1.0 NX-Tools-v2.1.0-test.apk \
+              --target "$GITHUB_SHA" --title "NX Tools V2.1.0 (Test release)" --prerelease \
+              --notes "Debug-signed test APK. Not guaranteed to update an existing installation in place. Configure persistent signing secrets before production use."
           fi
