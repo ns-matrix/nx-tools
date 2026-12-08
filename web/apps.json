@@ -78,6 +78,16 @@
           "vendor/pdf.worker.min.js",
           "vendor/jspdf.umd.min.js"
         ]
+      },
+      {
+        "version": "3.0",
+        "path": "apps/invoice-generator/v3/index.html",
+        "dependencies": [
+          "vault.js",
+          "vendor/pdf.min.js",
+          "vendor/pdf.worker.min.js",
+          "vendor/jspdf.umd.min.js"
+        ]
       }
     ]
   }
