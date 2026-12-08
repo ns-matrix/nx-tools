@@ -92,16 +92,23 @@ Required Actions secrets: `NX_KEYSTORE_BASE64`, `NX_KEYSTORE_PASSWORD`, `NX_KEY_
 
 ## Technology and repository metrics
 
-| Metric | Value |
-| --- | --- |
-| Automation workflows | 4 |
-| Delivery targets | Web and Android |
-| Web stack | HTML, CSS, JavaScript |
-| Native stack | Java, Android WebView, Gradle |
-| Android minimum SDK | 26 |
-| Android compile SDK | 35 |
-| CI runtime | Java 17 / Node.js 22 |
-| Local persistence | Cache Storage and IndexedDB |
+<p align="center"><sub>Repository configuration and supported build environments</sub></p>
+
+<table align="center" width="640">
+  <thead>
+    <tr><th align="center">Metric</th><th align="center">Value</th></tr>
+  </thead>
+  <tbody>
+    <tr><td align="center">Automation workflows</td><td align="center"><b>4</b></td></tr>
+    <tr><td align="center">Delivery targets</td><td align="center">Web and Android</td></tr>
+    <tr><td align="center">Web stack</td><td align="center">HTML, CSS, JavaScript</td></tr>
+    <tr><td align="center">Native stack</td><td align="center">Java, Android WebView, Gradle</td></tr>
+    <tr><td align="center">Android minimum SDK</td><td align="center">26</td></tr>
+    <tr><td align="center">Android compile SDK</td><td align="center">35</td></tr>
+    <tr><td align="center">CI runtime</td><td align="center">Java 17 / Node.js 22</td></tr>
+    <tr><td align="center">Local persistence</td><td align="center">Cache Storage and IndexedDB</td></tr>
+  </tbody>
+</table>
 
 <p align="center">
 <img src="https://img.shields.io/github/stars/ns-matrix/nx-tools?style=flat-square" alt="Stars">
