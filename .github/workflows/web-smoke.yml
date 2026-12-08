@@ -1,0 +1,40 @@
+name: Offline Web Application Smoke Test
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "tests/offline-smoke.mjs"
+      - ".github/workflows/web-smoke.yml"
+      - "scripts/vendor-ocr.sh"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser test runner
+        run: npm install --no-save playwright-core@1.58.2
+      - name: Bundle OCR and PDF runtime
+        run: bash scripts/vendor-ocr.sh
+      - name: Validate code syntax
+        run: |
+          node --check web/app.js
+          node --check web/vault.js
+          node --check web/sw.js
+          node -e "JSON.parse(require('fs').readFileSync('web/apps.json','utf8'))"
+      - name: Start website
+        run: |
+          python3 -m http.server 8765 --directory web >/tmp/nx-smoke-http.log 2>&1 &
+          sleep 3
+          curl -f http://127.0.0.1:8765/
+      - name: Offline browser test
+        run: |
+          echo "CHROME_BIN=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          node tests/offline-smoke.mjs
