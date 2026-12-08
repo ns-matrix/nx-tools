@@ -113,7 +113,7 @@ public class MainActivity extends Activity {
                     intent.putExtra(Intent.EXTRA_TITLE, pendingMime.equals("application/pdf") ? "NX-document.pdf" : "NX-document.png");
                     startActivityForResult(intent, 11);
                 } catch (Exception e) {
-                    Toast.makeText(this, "Export failed", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(MainActivity.this, "Export failed", Toast.LENGTH_SHORT).show();
                 }
             });
         }
