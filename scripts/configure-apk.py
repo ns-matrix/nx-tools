@@ -20,4 +20,4 @@ if c.get('icon'):
 with open(os.environ['GITHUB_ENV'],'a') as f:
     for key,field in [('NX_ID','id'),('NX_NAME','name'),('NX_HOME_URL','url'),('NX_PACKAGE','pkg'),('NX_VERSION','version'),('NX_COLOR','color')]:
         f.write(key+'='+c[field]+'\n')
-    f.write('NX_VERSION_CODE=' + str(version_code) + '\\n')
+    f.write('NX_VERSION_CODE=' + str(version_code) + '\n')
