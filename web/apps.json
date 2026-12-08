@@ -42,6 +42,23 @@
           "vendor/hin.traineddata.gz",
           "vendor/mar.traineddata.gz"
         ]
+      },
+      {
+        "version": "7.0",
+        "path": "apps/document-editor/v7/index.html",
+        "dependencies": [
+          "vendor/pdf.min.js",
+          "vendor/pdf.worker.min.js",
+          "vendor/jspdf.umd.min.js",
+          "vendor/pdf-lib.min.js",
+          "vendor/tesseract.min.js",
+          "vendor/worker.min.js",
+          "vendor/tesseract-core.wasm.js",
+          "vendor/tesseract-core.wasm",
+          "vendor/eng.traineddata.gz",
+          "vendor/hin.traineddata.gz",
+          "vendor/mar.traineddata.gz"
+        ]
       }
     ]
   },
