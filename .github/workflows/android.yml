@@ -34,12 +34,22 @@ jobs:
           name: NX-Tools-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-      - name: Publish V1 test release
+      - name: Sign and publish V2
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
+          KEYSTORE_B64: ${{ secrets.NX_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.NX_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.NX_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.NX_KEY_ALIAS }}
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk NX-Tools-v1.apk
-          if ! gh release view v1.0.0 >/dev/null 2>&1; then
-            gh release create v1.0.0 NX-Tools-v1.apk --target "$GITHUB_SHA" --title "NX Tools V1.0.0" --notes "Initial test release with Document Editor V4. Debug signed; production signing and device tests pending." --prerelease
+          test -n "$KEYSTORE_B64" && test -n "$STORE_PASSWORD" && test -n "$KEY_PASSWORD" && test -n "$KEY_ALIAS"
+          umask 077
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/nx-release.jks"
+          trap 'rm -f "$RUNNER_TEMP/nx-release.jks"' EXIT
+          SDK="$ANDROID_HOME/build-tools/35.0.0"
+          "$SDK/apksigner" sign --ks "$RUNNER_TEMP/nx-release.jks" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out NX-Tools-v2.apk android/app/build/outputs/apk/debug/app-debug.apk
+          "$SDK/apksigner" verify --verbose NX-Tools-v2.apk
+          if ! gh release view v2.0.0 >/dev/null 2>&1; then
+            gh release create v2.0.0 NX-Tools-v2.apk --target "$GITHUB_SHA" --title "NX Tools V2.0.0" --notes "Offline document editor bundle and update notifications."
           fi

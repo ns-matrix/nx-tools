@@ -41,6 +41,7 @@ public class MainActivity extends Activity {
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         if (home.startsWith("https://ns-matrix.github.io/nx-tools/")) web.addJavascriptInterface(new ExportBridge(), "NXExport");
+        web.addJavascriptInterface(new Object(){ @JavascriptInterface public String getVersion(){ return BuildConfig.VERSION_NAME; } }, "NXVersion");
 
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
