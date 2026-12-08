@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/nx-pixel.svg" width="112" height="112" alt="NX Tools pixel logo"></p>
+<p align="center"><img src="assets/nx-pixel.svg" width="112" alt="NX Tools pixel logo"></p>
 <h1 align="center">NX Tools</h1>
 <p align="center"><strong>Build once. Deploy automatically. Run anywhere.</strong></p>
 <p align="center">Offline-first modular web workspace and automated Android WebView APK factory by NX Matrix.</p>
@@ -90,7 +90,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\setup-signing.ps1
 
 Required Actions secrets: `NX_KEYSTORE_BASE64`, `NX_KEYSTORE_PASSWORD`, `NX_KEY_PASSWORD`, `NX_KEY_ALIAS`. Keep the private key and passwords backed up outside Git. Without secrets, workflows publish debug-signed test APKs. In-place upgrades require the same package ID, signing certificate and increasing version code. The native workflow currently targets v2.1.0 and preserves an existing release with that tag; change version configuration and release naming for a new native release.
 
-## Technology and repository metrics
+<h2 align="center">Technology and repository metrics</h2>
 
 <p align="center"><sub>Repository configuration and supported build environments</sub></p>
 
