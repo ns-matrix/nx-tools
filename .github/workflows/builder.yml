@@ -24,28 +24,44 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Configure project
+      - name: Validate and configure project
         env:
           CONFIG: ${{ inputs.config }}
         run: python3 scripts/configure-apk.py
-      - name: Build APK
+      - name: Build test APK
         run: gradle -p android assembleDebug --no-daemon
-      - name: Sign release with persistent key
+      - name: Prepare release APK
         env:
           KEYSTORE_B64: ${{ secrets.NX_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.NX_KEYSTORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.NX_KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.NX_KEY_ALIAS }}
         run: |
-          test -n "$KEYSTORE_B64" && test -n "$STORE_PASSWORD" && test -n "$KEY_PASSWORD" && test -n "$KEY_ALIAS"
-          umask 077
-          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/nx-release.jks"
-          trap 'rm -f "$RUNNER_TEMP/nx-release.jks"' EXIT
-          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.0"
-          "$SDK/apksigner" sign --ks "$RUNNER_TEMP/nx-release.jks" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out app.apk android/app/build/outputs/apk/debug/app-debug.apk
-          "$SDK/apksigner" verify --verbose --print-certs app.apk
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_PASSWORD" ] || [ -z "$KEY_ALIAS" ]; then
+            cp android/app/build/outputs/apk/debug/app-debug.apk app.apk
+            echo 'NX_IS_TEST=true' >> "$GITHUB_ENV"
+          else
+            gradle -p android assembleRelease --no-daemon
+            umask 077
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/nx-release.jks"
+            trap 'rm -f "$RUNNER_TEMP/nx-release.jks"' EXIT
+            SDK="$ANDROID_HOME/build-tools/35.0.0"
+            "$SDK/zipalign" -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/nx-aligned.apk"
+            "$SDK/apksigner" sign --ks "$RUNNER_TEMP/nx-release.jks" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out app.apk "$RUNNER_TEMP/nx-aligned.apk"
+            "$SDK/apksigner" verify --verbose app.apk
+            echo 'NX_IS_TEST=false' >> "$GITHUB_ENV"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Custom-APK
+          path: app.apk
+          if-no-files-found: error
       - name: Publish download
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$NX_ID" app.apk --title "$NX_NAME $NX_VERSION" --notes "Persistently signed Android WebView application." --target "$GITHUB_SHA"
+          if [ "$NX_IS_TEST" = "true" ]; then
+            gh release create "$NX_ID" app.apk --target "$GITHUB_SHA" --title "$NX_NAME $NX_VERSION (Test APK)" --notes "Debug-signed testing APK; stable in-place upgrades require repository signing secrets." --prerelease
+          else
+            gh release create "$NX_ID" app.apk --target "$GITHUB_SHA" --title "$NX_NAME $NX_VERSION" --notes "Signed Android WebView application with persistent certificate."
+          fi

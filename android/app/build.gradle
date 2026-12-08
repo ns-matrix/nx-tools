@@ -6,7 +6,7 @@ android {
     applicationId (System.getenv('NX_PACKAGE') ?: 'com.nxmatrix.tools')
     minSdk 26
     targetSdk 34
-    versionCode 3
+    versionCode (System.getenv('NX_VERSION_CODE') ? Integer.parseInt(System.getenv('NX_VERSION_CODE')) : 3)
     versionName (System.getenv('NX_VERSION') ?: '2.1.0')
     resValue 'string', 'app_name', (System.getenv('NX_NAME') ?: 'NX Tools')
     resValue 'string', 'splash_color', (System.getenv('NX_COLOR') ?: '#0b1220')
