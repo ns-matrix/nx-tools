@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NX Tools — Your workspace</title>
+<meta name="theme-color" content="#0b1220">
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#0b1220;color:#eef4ff;font:16px system-ui,Arial,sans-serif}
+body{padding:env(safe-area-inset-top) 18px env(safe-area-inset-bottom)}
+header{display:flex;gap:12px;align-items:center;padding-top:22px}.mark{width:48px;height:48px;background:#2563eb;border-radius:13px;display:grid;place-items:center;font-size:29px}
+h1{font-size:26px;margin:0}p{color:#aab9cf;line-height:1.5}input,select,button{font:inherit;border:1px solid #34445e;border-radius:12px;background:#172337;color:#fff;padding:12px}
+input{width:100%;margin:16px 0 22px}main{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;padding-bottom:30px}
+article{background:#172337;padding:17px;border-radius:17px;border:1px solid #273752}h2{font-size:17px;margin:12px 0 4px}
+.tool-icon{display:grid;place-items:center;width:48px;height:48px;background:#255ee0;border-radius:12px;font-size:25px}
+button{width:100%;background:#2563eb;border:0;margin-top:12px;cursor:pointer}select{width:100%;font-size:14px;margin-top:5px}
+footer{font-size:12px;color:#8092af;text-align:center;padding:20px}#message{color:#fbbf24}
+</style></head><body>
+<header><div class="mark">▦</div><div><h1>NX TOOLS</h1><div style="color:#94a3b8">Your digital workspace</div></div></header>
+<p>Everything in one place. Select an app to get started.</p>
+<input id="q" type="search" placeholder="Search applications…" aria-label="Search applications">
+<p id="message" role="status"></p><main id="apps"></main>
+<footer>NX Matrix · Modular apps and versions</footer>
+<script>
+let data=[];const q=document.querySelector('#q'),root=document.querySelector('#apps'),message=document.querySelector('#message');
+function render(){root.replaceChildren();const results=data.filter(a=>a.name.toLowerCase().includes(q.value.toLowerCase()));
+if(!results.length){message.textContent='No matching applications.';return}message.textContent='';
+for(const a of results){const card=document.createElement('article'),ic=document.createElement('div'),title=document.createElement('h2'),desc=document.createElement('p'),s=document.createElement('select'),b=document.createElement('button');
+ic.className='tool-icon';ic.textContent=a.icon||'▦';title.textContent=a.name;desc.textContent=a.description||'';
+for(const v of (a.versions||[])){const o=document.createElement('option');o.value=v.path;o.textContent='v'+v.version;s.append(o)}
+b.textContent='Open tool';b.onclick=()=>{const u=new URL(s.value,location.href),allowed=new URL('apps/',location.href);if(u.origin===allowed.origin&&u.pathname.startsWith(allowed.pathname))location.assign(u.href)};
+card.append(ic,title,desc,s,b);root.append(card)}}q.oninput=render;
+fetch('apps.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(a=>{if(!Array.isArray(a))throw Error('Bad registry');data=a;render()}).catch(e=>message.textContent='Could not load tools. Check your network and reload.');
+</script></body></html>

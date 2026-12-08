@@ -1,0 +1,14 @@
+[
+  {
+    "id": "document-editor",
+    "name": "Document Editor",
+    "description": "PDF and image editing with OCR",
+    "icon": "✎",
+    "versions": [
+      {
+        "version": "4.0",
+        "path": "apps/document-editor/v4/index.html"
+      }
+    ]
+  }
+]

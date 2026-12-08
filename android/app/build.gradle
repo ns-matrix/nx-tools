@@ -1,0 +1,14 @@
+plugins { id 'com.android.application' }
+android {
+  namespace 'com.nxmatrix.tools'
+  compileSdk 35
+  defaultConfig {
+    applicationId 'com.nxmatrix.tools'
+    minSdk 26
+    targetSdk 34
+    versionCode 1
+    versionName '1.0.0'
+    buildConfigField 'String', 'HOME_URL', '"' + (System.getenv('NX_HOME_URL') ?: 'https://ns-matrix.github.io/nx-tools/') + '"'
+  }
+  buildFeatures { buildConfig true }
+}
