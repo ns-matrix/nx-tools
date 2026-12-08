@@ -18,25 +18,16 @@ NX Tools separates web application delivery from native Android packaging. A ver
 
 ## Architecture
 
-```mermaid
-flowchart TD
-  A[Developer pushes source] --> B[GitHub repository]
-  B --> C[Pages workflow]
-  B --> D[Offline smoke workflow]
-  C --> E[Bundle runtime dependencies]
-  E --> F[GitHub Pages]
-  F --> G[Browser or Android WebView]
-  G --> H[Service Worker / Cache Storage]
-  G --> I[IndexedDB local vault]
-  B --> J[Android build workflow]
-  K[Web APK Builder] --> L[Manual workflow dispatch]
-  L --> M[Validate JSON and configure Gradle]
-  M --> N[Compile APK]
-  J --> N
-  N --> O[Signing or test APK]
-  O --> P[Artifacts and GitHub Releases]
-  P --> G
-```
+<p align="center">
+<img src="assets/architecture.svg" alt="NX Tools architecture: source repository to website deployment, offline caching, and Android APK builds" width="100%" />
+</p>
+
+<details>
+<summary>Architecture description (text alternative)</summary>
+
+The GitHub repository drives two independent delivery paths: **GitHub Pages** publishes static web assets and version metadata, while **Android Gradle** compiles the WebView shell or custom APK. Web clients use Service Worker Cache Storage for downloaded modules and IndexedDB for local documents. GitHub Actions also runs an independent offline browser test. Custom APK builds are started through a manually authorized workflow dispatch.
+
+</details>
 
 ## Automation workflows
 
