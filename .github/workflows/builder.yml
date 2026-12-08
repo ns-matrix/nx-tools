@@ -1,0 +1,38 @@
+name: Custom Android APK
+run-name: ${{ fromJSON(inputs.config).id }}
+on:
+  workflow_dispatch:
+    inputs:
+      config:
+        description: JSON project configuration
+        required: true
+        type: string
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Configure project
+        env:
+          CONFIG: ${{ inputs.config }}
+        run: python3 scripts/configure-apk.py
+      - name: Build APK
+        run: gradle -p android assembleDebug --no-daemon
+      - name: Publish download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk app.apk
+          gh release create "$NX_ID" app.apk --title "$NX_NAME $NX_VERSION" --notes "Debug-signed Android WebView application for testing." --target "$GITHUB_SHA"

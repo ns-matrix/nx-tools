@@ -23,12 +23,7 @@ public class MainActivity extends Activity {
     private boolean trusted(String url) {
         if (url == null) return false;
         Uri a = Uri.parse(url), b = Uri.parse(home);
-        String base = b.getPath() == null ? "/" : b.getPath();
-        if (!base.endsWith("/")) base += "/";
-        return "https".equalsIgnoreCase(a.getScheme())
-            && b.getHost() != null && b.getHost().equalsIgnoreCase(a.getHost())
-            && a.getPort() == -1
-            && a.getPath() != null && a.getPath().startsWith(base);
+        return "https".equalsIgnoreCase(a.getScheme()) && b.getHost() != null && b.getHost().equalsIgnoreCase(a.getHost()) && a.getPort() == b.getPort();
     }
 
     @Override public void onCreate(Bundle savedInstanceState) {
@@ -45,10 +40,11 @@ public class MainActivity extends Activity {
         settings.setAllowContentAccess(true);
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        web.addJavascriptInterface(new ExportBridge(), "NXExport");
+        if (home.startsWith("https://ns-matrix.github.io/nx-tools/")) web.addJavascriptInterface(new ExportBridge(), "NXExport");
 
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                if (!request.isForMainFrame()) return false;
                 if (trusted(request.getUrl().toString())) return false;
                 if (request.isForMainFrame()) {
                     try { startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl())); } catch (Exception ignored) {}
@@ -84,12 +80,12 @@ public class MainActivity extends Activity {
         splash = new LinearLayout(this);
         splash.setOrientation(LinearLayout.VERTICAL);
         splash.setGravity(Gravity.CENTER);
-        splash.setBackgroundColor(Color.rgb(11,18,32));
+        splash.setBackgroundColor(Color.parseColor(getString(R.string.splash_color)));
         ImageView logo = new ImageView(this);
         logo.setImageResource(R.drawable.logo);
         splash.addView(logo, new LinearLayout.LayoutParams(144,144));
         TextView title = new TextView(this);
-        title.setText("NX Tools");
+        title.setText(R.string.app_name);
         title.setTextSize(28);
         title.setTextColor(Color.WHITE);
         splash.addView(title);

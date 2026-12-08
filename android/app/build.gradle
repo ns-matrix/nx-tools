@@ -3,12 +3,14 @@ android {
   namespace 'com.nxmatrix.tools'
   compileSdk 35
   defaultConfig {
-    applicationId 'com.nxmatrix.tools'
+    applicationId (System.getenv('NX_PACKAGE') ?: 'com.nxmatrix.tools')
     minSdk 26
     targetSdk 34
     versionCode 1
-    versionName '1.0.0'
-    buildConfigField 'String', 'HOME_URL', '"' + (System.getenv('NX_HOME_URL') ?: 'https://ns-matrix.github.io/nx-tools/') + '"'
+    versionName (System.getenv('NX_VERSION') ?: '1.0.0')
+    resValue 'string', 'app_name', (System.getenv('NX_NAME') ?: 'NX Tools')
+    resValue 'string', 'splash_color', (System.getenv('NX_COLOR') ?: '#0b1220')
+    buildConfigField 'String', 'HOME_URL', groovy.json.JsonOutput.toJson(System.getenv('NX_HOME_URL') ?: 'https://ns-matrix.github.io/nx-tools/')
   }
   buildFeatures { buildConfig true }
 }
