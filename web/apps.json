@@ -47,7 +47,7 @@
   },
   {
     "id": "invoice-generator",
-    "name": "Invoice Generator",
+    "name": "Rajput Tours & Travels Invoice Generator",
     "description": "Offline travel billing and PDF invoices",
     "icon": "▤",
     "versions": [
@@ -62,6 +62,16 @@
       {
         "version": "2.0",
         "path": "apps/invoice-generator/v2/index.html",
+        "dependencies": [
+          "vault.js",
+          "vendor/pdf.min.js",
+          "vendor/pdf.worker.min.js",
+          "vendor/jspdf.umd.min.js"
+        ]
+      },
+      {
+        "version": "2.1",
+        "path": "apps/invoice-generator/v2.1/index.html",
         "dependencies": [
           "vault.js",
           "vendor/pdf.min.js",
