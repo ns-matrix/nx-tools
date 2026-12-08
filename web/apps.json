@@ -44,5 +44,21 @@
         ]
       }
     ]
+  },
+  {
+    "id": "invoice-generator",
+    "name": "Invoice Generator",
+    "description": "Offline travel billing and PDF invoices",
+    "icon": "▤",
+    "versions": [
+      {
+        "version": "1.0",
+        "path": "apps/invoice-generator/v1/index.html",
+        "dependencies": [
+          "vault.js",
+          "vendor/jspdf.umd.min.js"
+        ]
+      }
+    ]
   }
 ]
