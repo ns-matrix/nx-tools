@@ -1,6 +1,16 @@
 package com.nxmatrix.tools;
 
 import android.app.Activity;
+import android.app.DownloadManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.IntentFilter;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.os.Environment;
+import android.database.Cursor;
+import java.io.File;
 import android.os.Bundle;
 import android.content.Intent;
 import android.net.Uri;
@@ -19,6 +29,9 @@ public class MainActivity extends Activity {
     private String pendingMime;
     private final String home = BuildConfig.HOME_URL;
     private LinearLayout splash;
+    private long updateDownloadId = -1L;
+    private String updateFilename;
+    private BroadcastReceiver updateReceiver;
 
     private boolean trusted(String url) {
         if (url == null) return false;
@@ -42,6 +55,8 @@ public class MainActivity extends Activity {
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         if (home.startsWith("https://ns-matrix.github.io/nx-tools/")) web.addJavascriptInterface(new ExportBridge(), "NXExport");
         web.addJavascriptInterface(new Object(){ @JavascriptInterface public String getVersion(){ return BuildConfig.VERSION_NAME; } }, "NXVersion");
+        web.addJavascriptInterface(new UpdateBridge(), "NXUpdates");
+        registerUpdateReceiver();
 
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -138,6 +153,75 @@ public class MainActivity extends Activity {
             } finally { pending = null; pendingMime = null; }
         }
     }
+
+    // Public NX Tools releases are downloaded without a GitHub API key.
+    // Android always asks the user to confirm an APK installation.
+    private class UpdateBridge {
+        @JavascriptInterface public void downloadApk(String url) {
+            if (url == null || !url.matches("^https://github\\.com/ns-matrix/nx-tools/releases/download/v[0-9]+\\.[0-9]+\\.[0-9]+/NX-Tools[-A-Za-z0-9.]*\\.apk$")) {
+                runOnUiThread(() -> Toast.makeText(MainActivity.this, "Untrusted update URL", Toast.LENGTH_LONG).show());
+                return;
+            }
+            runOnUiThread(() -> {
+                try {
+                    updateFilename = "nx-tools-update-" + System.currentTimeMillis() + ".apk";
+                    DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
+                    request.setTitle("NX Tools update");
+                    request.setDescription("Downloading signed Android APK from GitHub");
+                    request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                    request.setMimeType("application/vnd.android.package-archive");
+                    request.setDestinationInExternalFilesDir(MainActivity.this, Environment.DIRECTORY_DOWNLOADS, updateFilename);
+                    DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                    updateDownloadId = manager.enqueue(request);
+                    Toast.makeText(MainActivity.this, "Update download started", Toast.LENGTH_LONG).show();
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "Download could not start: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            });
+        }
+    }
+    private void registerUpdateReceiver() {
+        updateReceiver = new BroadcastReceiver() {
+            @Override public void onReceive(Context context, Intent intent) {
+                if (!DownloadManager.ACTION_DOWNLOAD_COMPLETE.equals(intent.getAction())) return;
+                long id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
+                if (id < 0 || id != updateDownloadId) return;
+                DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                try (Cursor cursor = manager.query(new DownloadManager.Query().setFilterById(id))) {
+                    if (cursor == null || !cursor.moveToFirst() ||
+                        cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) != DownloadManager.STATUS_SUCCESSFUL) {
+                        Toast.makeText(MainActivity.this, "APK download failed", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    File file = new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), updateFilename);
+                    PackageInfo info = getPackageManager().getPackageArchiveInfo(file.getAbsolutePath(), 0);
+                    if (info == null || !BuildConfig.APPLICATION_ID.equals(info.packageName)) {
+                        Toast.makeText(MainActivity.this, "Downloaded APK has the wrong package ID", Toast.LENGTH_LONG).show();
+                        file.delete();
+                        return;
+                    }
+                    Uri uri = manager.getUriForDownloadedFile(id);
+                    if (uri == null) throw new IllegalStateException("Download provider unavailable");
+                    Intent install = new Intent(Intent.ACTION_VIEW);
+                    install.setDataAndType(uri, "application/vnd.android.package-archive");
+                    install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(install);
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "Open downloaded APK from Downloads: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                } finally {
+                    updateDownloadId = -1L;
+                }
+            }
+        };
+        IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(updateReceiver, filter, Context.RECEIVER_EXPORTED);
+        else registerReceiver(updateReceiver, filter);
+    }
+    @Override protected void onDestroy() {
+        if (updateReceiver != null) unregisterReceiver(updateReceiver);
+        super.onDestroy();
+    }
+
     @Override public void onBackPressed() {
         if (web.canGoBack()) web.goBack(); else super.onBackPressed();
     }
