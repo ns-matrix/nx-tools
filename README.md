@@ -1,55 +1,127 @@
-# NX Tools
+<p align="center"><img src="assets/nx-pixel.svg" width="112" height="112" alt="NX Tools pixel logo"></p>
+<h1 align="center">NX Tools</h1>
+<p align="center"><strong>Build once. Deploy automatically. Run anywhere.</strong></p>
+<p align="center">Offline-first modular web workspace and automated Android WebView APK factory by NX Matrix.</p>
+<p align="center">
+<a href="https://ns-matrix.github.io/nx-tools/">Live workspace</a> · <a href="https://ns-matrix.github.io/nx-tools/builder.html">APK Builder</a> · <a href="https://github.com/ns-matrix/nx-tools/releases">Releases</a> · <a href="https://github.com/ns-matrix/nx-tools/actions">Automation</a>
+</p>
+<p align="center">
+<img src="https://github.com/ns-matrix/nx-tools/actions/workflows/pages.yml/badge.svg" alt="Pages deployment">
+<img src="https://github.com/ns-matrix/nx-tools/actions/workflows/web-smoke.yml/badge.svg" alt="Offline smoke test">
+<img src="https://github.com/ns-matrix/nx-tools/actions/workflows/android.yml/badge.svg" alt="Android build">
+<img src="https://github.com/ns-matrix/nx-tools/actions/workflows/builder.yml/badge.svg" alt="Custom APK build">
+</p>
 
-Offline-first Android WebView workspace and modular web application launcher.
+## Repository overview
 
-**Website:** https://ns-matrix.github.io/nx-tools/
-**Android test APK:** https://github.com/ns-matrix/nx-tools/releases/download/v2.1.0/NX-Tools-v2.1.0-test.apk
-**APK Builder:** https://ns-matrix.github.io/nx-tools/builder.html
+NX Tools separates web application delivery from native Android packaging. A versioned JSON catalog describes independently deployed modules and their offline dependencies. GitHub Actions handles web deployment, browser smoke tests and APK compilation. Updating a web module normally does not require rebuilding the Android shell.
 
-## Features
-- Tap an application to open it; press and hold for older versions or removal.
-- Download complete tool packages, including same-origin OCR/PDF dependencies, to Cache Storage for offline use.
-- Automatically download updates for previously installed tools when allowed in Settings. Mobile data saver and known cellular connections are respected.
-- Files tab: import PDF/images into a local IndexedDB library, reopen in Document Editor V6, download copies, and explicitly delete files.
-- Updates tab in Settings: check official GitHub Releases and offer APK downloads; Android requires user confirmation to install updates.
-- APK Builder: set app name, package ID, splash colour, version, destination and icon. It asks for a fine-grained GitHub Actions token only when starting a build, and never stores it.
+## Architecture
 
-## How offline use works
-1. Connect to the internet and open NX Tools.
-2. Tap Document Editor. The package is downloaded (OCR worker, language models, WASM, PDF libraries, HTML).
-3. Once the tile says **Offline ready**, reopen it without a network connection. Files in My Files are local.
-4. To save edited output, use **Export → Save PDF to My Files** in Document Editor V6.
+```mermaid
+flowchart TD
+  A[Developer pushes source] --> B[GitHub repository]
+  B --> C[Pages workflow]
+  B --> D[Offline smoke workflow]
+  C --> E[Bundle runtime dependencies]
+  E --> F[GitHub Pages]
+  F --> G[Browser or Android WebView]
+  G --> H[Service Worker / Cache Storage]
+  G --> I[IndexedDB local vault]
+  B --> J[Android build workflow]
+  K[Web APK Builder] --> L[Manual workflow dispatch]
+  L --> M[Validate JSON and configure Gradle]
+  M --> N[Compile APK]
+  J --> N
+  N --> O[Signing or test APK]
+  O --> P[Artifacts and GitHub Releases]
+  P --> G
+```
 
-Offline apps use Service Worker Cache Storage; documents use IndexedDB. Android may clear web storage under pressure. Use **Files → ... → Save copy** to back up important PDFs before clearing app data, uninstalling or changing signing certificates.
+## Automation workflows
 
-## Releases and signing
-- Current test release: **v2.1.0**, APK is **debug-signed**. It is not guaranteed to upgrade an existing V1 install in place.
-- For reliable production upgrades, sign every APK for the same package ID with the **same** private signing key and use increasing Android version codes.
-- To configure your own permanent key from Windows, clone the repository and run:
-  ```powershell
-  gh auth login
-  powershell -ExecutionPolicy Bypass -File .\scripts\setup-signing.ps1
-  ```
-- The script generates or reuses `private/nx-release.jks`, confirms the password and uploads only encrypted GitHub Actions secrets. Keep an offline backup of the JKS and password. The `private/` directory is ignored by Git.
-- Required secrets: `NX_KEYSTORE_BASE64`, `NX_KEYSTORE_PASSWORD`, `NX_KEY_PASSWORD`, `NX_KEY_ALIAS`.
-- The release workflow uses these keys for a signed production APK. Without them, it publishes a clearly marked test prerelease and does not claim upgrade compatibility.
+| Workflow | Trigger | Responsibility | Output |
+| --- | --- | --- | --- |
+| [Pages](.github/workflows/pages.yml) | Web changes on main or manual | Bundle dependencies, validate and deploy | Hosted workspace |
+| [Offline smoke](.github/workflows/web-smoke.yml) | Relevant web/test changes or manual | Syntax validation and Playwright browser tests | CI test result |
+| [Android](.github/workflows/android.yml) | Android changes on main or manual | Gradle build, optional release signing | APK artifacts and versioned release |
+| [Custom APK](.github/workflows/builder.yml) | Manual JSON dispatch | Validate configuration, customize and compile | Custom APK artifact and release |
 
-## Adding a new tool
-1. Create `web/apps/<tool-id>/<version>/index.html`.
-2. Add its metadata and any required offline dependencies to `web/apps.json`.
-3. Push to `main`. GitHub Pages serves it automatically and the launcher discovers the new version.
-4. Existing app users can download newer versions. They can still open cached older versions while offline.
+Pages deployment and smoke testing run independently; a passing smoke test is not currently a deployment gate.
 
-## Development and QA
-- Web app files: `web/index.html`, `web/app.js`, `web/vault.js`, `web/sw.js`.
-- Local OCR runtime: `scripts/vendor-ocr.sh` downloads required public libraries during Pages build.
-- Web offline test: `tests/offline-smoke.mjs` runs in GitHub Actions.
-- Android Java wrapper: `android/app/src/main/java/com/nxmatrix/tools/MainActivity.java`.
-- GitHub Actions: `pages.yml`, `android.yml`, `builder.yml`.
+## Build an Android application
 
-## Limitations
-- GitHub Pages is public and does not provide private user accounts or a secure permission backend.
-- PDF edits are visual overlays; they do not securely redact original text.
-- Offline support requires one successful full download first. Features depending on external servers remain online-only.
-- Android cannot silently install APKs. A download and installation always require device-user approval.
-- Signing secrets and physical Android-device testing remain separate prerequisites for a production claim.
+1. Open the [APK Builder](https://ns-matrix.github.io/nx-tools/builder.html).
+2. Set the destination HTTPS URL, application name, package ID, version, icon and splash colour.
+3. Supply a repository-scoped GitHub token with Actions write access when dispatching the build. Do not commit or share it.
+4. GitHub Actions validates the configuration, prepares the Java WebView project and compiles it using Gradle.
+5. Download the APK from the resulting release or workflow artifact and confirm installation on Android.
+
+Public releases and web updates do not require a token. Custom release assets are public in this public repository. Do not embed private credentials in build configuration.
+
+## Repository structure
+
+```text
+nx-tools/
+├── .github/workflows/   # CI/CD automation
+├── android/             # Java WebView shell and Gradle configuration
+├── assets/              # Repository branding
+├── scripts/             # APK configuration, runtime bundling and signing
+├── tests/               # Offline browser smoke tests
+└── web/
+    ├── apps/            # Independently versioned modules
+    ├── apps.json        # Module catalog and dependency manifest
+    ├── app.js           # Launcher and update orchestration
+    ├── app.css          # Responsive workspace
+    ├── builder.html     # APK build interface
+    ├── vault.js         # Local document storage
+    └── sw.js            # Service worker and caching
+```
+
+## Development and release lifecycle
+
+Add a versioned module under `web/apps/<tool-id>/<version>/index.html`, register its metadata and offline dependencies in `web/apps.json`, then push to main. Pages publishes the new catalog and modules. Existing clients can discover and download updates; cached versions remain available offline. Native shell changes require a new APK build.
+
+For local web development, bundle dependencies with `bash scripts/vendor-ocr.sh` (Bash/WSL), then run `python -m http.server 8765 --directory web`. Open http://localhost:8765/. For native builds use JDK 17, Android SDK 35, build-tools 35.0.0 and Gradle 8.9:
+
+```sh
+gradle -p android assembleDebug --no-daemon
+```
+
+## Signing and update integrity
+
+For persistent release signing on Windows:
+
+```powershell
+gh auth login
+powershell -ExecutionPolicy Bypass -File .\scripts\setup-signing.ps1
+```
+
+Required Actions secrets: `NX_KEYSTORE_BASE64`, `NX_KEYSTORE_PASSWORD`, `NX_KEY_PASSWORD`, `NX_KEY_ALIAS`. Keep the private key and passwords backed up outside Git. Without secrets, workflows publish debug-signed test APKs. In-place upgrades require the same package ID, signing certificate and increasing version code. The native workflow currently targets v2.1.0 and preserves an existing release with that tag; change version configuration and release naming for a new native release.
+
+## Technology and repository metrics
+
+| Metric | Value |
+| --- | --- |
+| Automation workflows | 4 |
+| Delivery targets | Web and Android |
+| Web stack | HTML, CSS, JavaScript |
+| Native stack | Java, Android WebView, Gradle |
+| Android minimum SDK | 26 |
+| Android compile SDK | 35 |
+| CI runtime | Java 17 / Node.js 22 |
+| Local persistence | Cache Storage and IndexedDB |
+
+<p align="center">
+<img src="https://img.shields.io/github/stars/ns-matrix/nx-tools?style=flat-square" alt="Stars">
+<img src="https://img.shields.io/github/forks/ns-matrix/nx-tools?style=flat-square" alt="Forks">
+<img src="https://img.shields.io/github/last-commit/ns-matrix/nx-tools?style=flat-square" alt="Last commit">
+<img src="https://img.shields.io/github/v/release/ns-matrix/nx-tools?include_prereleases&style=flat-square" alt="Release">
+<img src="https://img.shields.io/github/repo-size/ns-matrix/nx-tools?style=flat-square" alt="Repository size">
+</p>
+
+## Operational notes
+
+Offline operation requires a successful initial download of all dependencies. Local browser storage may be cleared by the OS or user; maintain backups. GitHub Pages is public static hosting, not a private authentication backend. Android installation requires user confirmation. CI smoke tests do not replace physical device testing.
+
+<p align="center"><strong>NX Matrix · Modular architecture · Automated delivery</strong></p>
