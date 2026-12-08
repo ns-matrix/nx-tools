@@ -46,7 +46,14 @@ if(!files.length)list.append(el('div','empty','Your library is empty. Import a P
 if(navigator.storage?.estimate){const e=await navigator.storage.estimate();$('storageInfo').textContent='Local storage used: '+formatSize(e.usage||0)+(e.quota?' of approximately '+formatSize(e.quota):'')}else $('storageInfo').textContent='Stored locally using IndexedDB';
 }catch(e){toast('Could not read file library: '+e.message)}}
 function switchPage(page){activePage=page;for(const x of ['home','library','downloads','settings'])$('view-'+x).classList.toggle('hidden',x!==page);for(const b of document.querySelectorAll('.bottomnav button'))b.classList.toggle('active',b.dataset.page===page);const titles={home:'My applications',library:'My files',downloads:'Offline apps',settings:'Settings'};$('heading').textContent=titles[page];$('subhead').textContent=page==='library'?'Private documents stored on this device.':page==='downloads'?'Your apps without a network connection.':page==='settings'?'Manage updates, security and downloads.':'Your tools, ready when you are.';if(page==='library')renderFiles();if(page==='downloads')renderDownloads()}
-async function syncCatalog(){const existing=read('nx.catalog',[]);if(Array.isArray(existing))catalog=existing;renderApps();try{const r=await fetch('apps.json',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const current=await r.json();if(!Array.isArray(current))throw Error('Invalid catalog');const changed=JSON.stringify(current)!==JSON.stringify(catalog);catalog=current;write('nx.catalog',catalog);renderApps();if(changed&&existing.length)toast('Application catalog updated')}catch{if(!catalog.length)toast('Offline: app catalog not available yet')}}
+async function syncCatalog(){const existing=read('nx.catalog',[]);if(Array.isArray(existing))catalog=existing;renderApps();try{const r=await fetch('apps.json',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const current=await r.json();if(!Array.isArray(current))throw Error('Invalid catalog');const changed=JSON.stringify(current)!==JSON.stringify(catalog);catalog=current;write('nx.catalog',catalog);renderApps();if(changed&&existing.length)toast('Application catalog updated');backgroundUpdates()}catch{if(!catalog.length)toast('Offline: app catalog not available yet')}}
+async function backgroundUpdates(){
+if(!read('nx.autoUpdates',true)||!navigator.onLine||navigator.connection?.saveData||navigator.connection?.type==='cellular')return;
+for(const a of catalog){
+const latest=versions(a)[0];if(!latest||saved[latest.path])continue;
+if(a.versions.some(v=>saved[v.path]))await download(a,latest);
+}}
+function refreshAuto(){const b=$('autoUpdates');b.textContent=read('nx.autoUpdates',true)?'On':'Off';b.setAttribute('aria-pressed',read('nx.autoUpdates',true)?'true':'false')}
 function isNewer(a,b){return a.localeCompare(b,undefined,{numeric:true})>0}
 async function checkUpdates(manual){if(!navigator.onLine){if(manual)toast('Connect to the internet to check releases');return}const installed=window.NXVersion?.getVersion?.();if(!installed){if(manual)toast('APK update check is available inside NX Tools Android');return}
 if(!manual&&Date.now()-lastCheck<20*60*1000)return;lastCheck=Date.now();
@@ -61,7 +68,7 @@ body.append(action('Later',()=>{write('nx.dismissedUpdate',latest.tag_name);clos
 function connectivity(){$('connectivity').textContent=navigator.onLine?'● Online':'● Offline';$('connectivity').classList.toggle('offline',!navigator.onLine)}
 $('search').oninput=renderApps;$('settingsShortcut').onclick=()=>switchPage('settings');
 document.querySelectorAll('.bottomnav button').forEach(b=>b.onclick=()=>switchPage(b.dataset.page));
-$('checkUpdates').onclick=()=>checkUpdates(true);
+$('checkUpdates').onclick=()=>checkUpdates(true);$('autoUpdates').onclick=()=>{write('nx.autoUpdates',!read('nx.autoUpdates',true));refreshAuto();if(read('nx.autoUpdates',true))backgroundUpdates()};refreshAuto();
 $('requestStorage').onclick=async()=>{const granted=await NXVault.protect();toast(granted?'Persistent storage granted':'Storage persistence not available or not granted. Keep document backups.');$('persistStatus').textContent=granted?'Storage protection granted':'Local data can be cleared by Android'};
 $('importDocs').onclick=()=>$('filePicker').click();$('filePicker').onchange=async e=>{const files=[...e.target.files];for(const file of files){try{if(!(file.type==='application/pdf'||file.type.startsWith('image/')||/\.(pdf|png|jpe?g|webp)$/i.test(file.name)))throw Error('Unsupported file type');await NXVault.put(file);toast('Saved '+file.name)}catch(err){toast('Save failed: '+err.message)}}$('filePicker').value='';renderFiles()};
 window.addEventListener('online',()=>{connectivity();syncCatalog();checkUpdates(false)});window.addEventListener('offline',connectivity);
