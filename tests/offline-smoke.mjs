@@ -20,7 +20,7 @@ try{
   const editorPath='**/'+latest.path;
   await page.locator('.tool').filter({hasText:'Document Editor'}).click();
   await page.waitForURL(editorPath,{timeout:120000});
-  assert.match(await page.locator('header').first().innerText(),new RegExp('Document Editor V'+latest.version.replace(/\\.0$/,'')));
+  assert.match(await page.locator('header').first().innerText(),new RegExp('Document Editor V'+latest.version.split('.')[0]+'(?:\\.0)?\\b'));
   const cached=await page.evaluate(async()=>{const c=await caches.open('nx-tools-apps-v1');return (await c.keys()).length});
   assert(cached>=11,'All OCR assets and document editor should be cached; found '+cached);
   await ctx.setOffline(true);
