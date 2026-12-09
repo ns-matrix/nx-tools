@@ -19,8 +19,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Generate private EOD
         env:
-          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
-          OPENCODE_API_TIER: ${{ vars.OPENCODE_API_TIER }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL }}
           DATA_TOKEN: ${{ secrets.PLANNER_DATA_TOKEN }}
           DATA_REPO: ${{ vars.PLANNER_DATA_REPO }}
           WORK_DATE: ${{ inputs.date }}
