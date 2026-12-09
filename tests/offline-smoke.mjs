@@ -11,9 +11,16 @@ try{
   await page.waitForSelector('.tool');
   assert.match(await page.locator('h1').innerText(),/My applications/);
   await page.waitForFunction(()=>navigator.serviceWorker.controller!==null,{timeout:30000});
-  await page.locator('.tool').first().click();
-  await page.waitForURL('**/apps/document-editor/v6/index.html',{timeout:120000});
-  assert.match(await page.locator('header').first().innerText(),/Document Editor V6/);
+  // Follow the version selected by the application catalog rather than a stale hardcoded path.
+  const catalog=await page.evaluate(async()=>{const response=await fetch('apps.json');assert.ok(response.ok);return response.json()});
+  const editor=catalog.find(app=>app.id==='document-editor');
+  assert.ok(editor,'Document Editor must exist in the catalog');
+  const latest=[...editor.versions].sort((a,b)=>b.version.localeCompare(a.version,undefined,{numeric:true}))[0];
+  assert.ok(latest?.path,'Document Editor must provide a versioned entry point');
+  const editorPath='**/'+latest.path;
+  await page.locator('.tool').filter({hasText:'Document Editor'}).click();
+  await page.waitForURL(editorPath,{timeout:120000});
+  assert.match(await page.locator('header').first().innerText(),new RegExp('Document Editor V'+latest.version.replace(/\\.0$/,'')));
   const cached=await page.evaluate(async()=>{const c=await caches.open('nx-tools-apps-v1');return (await c.keys()).length});
   assert(cached>=11,'All OCR assets and document editor should be cached; found '+cached);
   await ctx.setOffline(true);
@@ -35,7 +42,7 @@ try{
   await page.locator('[data-page="library"]').click();
   await page.getByText('local-test.png').waitFor();
   await page.locator('.file-row').filter({hasText:'local-test.png'}).getByRole('button',{name:'Edit'}).click();
-  await page.waitForURL('**/apps/document-editor/v6/index.html',{timeout:30000});
+  await page.waitForURL(editorPath,{timeout:30000});
   await page.waitForFunction(()=>document.querySelector('#file')?.files?.length===1,{timeout:30000});
   assert.equal(await page.locator('#file').evaluate(x=>x.files[0].name),'local-test.png');
   console.log('PASS: mobile launcher, fully cached app, offline OCR, private file library and reopen.');
