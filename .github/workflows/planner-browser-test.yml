@@ -27,20 +27,47 @@ jobs:
             for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
               const page=await browser.newPage({viewport});
               const errors=[];page.on('pageerror',e=>errors.push(e.message));
-              await page.goto('http://127.0.0.1:8080/apps/task-planner/v2/index.html');
-              assert.deepEqual(errors,[], 'Planner JavaScript must initialize without errors');
+              await page.route('https://openrouter.ai/api/v1/**',async route=>{
+                const path=new URL(route.request().url()).pathname;
+                await route.fulfill({status:200,headers:{'access-control-allow-origin':'*'},json:path.endsWith('/models')?{data:[{id:'openrouter/free'}]}:{model:'mock-model',choices:[{message:{content:'Tested 2 modules using Playwright.'}}],usage:{total_tokens:20}}});
+              });
+              await page.goto('http://127.0.0.1:8080/apps/task-planner/v3/index.html');
+              assert.deepEqual(errors,[]);
               await page.locator('#quick').fill('Tested 2 modules using Playwright');
               await page.locator('#quickSave').click();
+              await page.locator('[data-page="1"]').click();
               await page.locator('#generate').click();
-              assert.match(await page.locator('#report').inputValue(),/2 modules/, 'manual EOD should contain saved note');
-              await page.reload();
-              assert.match(await page.locator('#count').innerText(),/1 tasks/);
+              assert.match(await page.locator('#report').inputValue(),/2 modules/);
+              await page.locator('[data-page="2"]').click();
               await page.getByText('Personal profile & preferences').click();
               await page.locator('#person').fill('Test user');
               await page.locator('#profileSave').click();
+              await page.locator('#orKey').fill('sk-or-v1-test');
+              await page.locator('#rememberKey').check();
+              await page.locator('#saveAISettings').click();
+              await page.locator('#test').click();
+              await page.waitForFunction(()=>document.querySelector('#aiIndicator').textContent.includes('Working'));
+              await page.locator('[data-page="1"]').click();
+              await page.locator('#ai').click();
+              await page.waitForFunction(()=>document.querySelector('#reportState').textContent.includes('AI-generated'));
+              await page.locator('#keep').click();
               await page.reload();
+              assert.match(await page.locator('#count').innerText(),/1 task/);
+              assert.match(await page.locator('#report').inputValue(),/2 modules/);
+              await page.locator('[data-page="2"]').click();
               assert.equal(await page.locator('#person').inputValue(),'Test user');
-              assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+              assert.equal(await page.locator('#orKey').inputValue(),'sk-or-v1-test');
+              await page.locator('#forgetKey').click();
+              assert.equal(await page.locator('#orKey').inputValue(),'');
+              for(const tab of ['0','1','2']){
+                await page.locator('[data-page="'+tab+'"]').click();
+                assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'No horizontal overflow on tab '+tab);
+              }
+              await page.locator('[data-page="0"]').click();
+              await page.locator('#prevDay').click();
+              assert.match(await page.locator('#count').innerText(),/0 tasks/);
+              await page.locator('#todayDay').click();
+              assert.match(await page.locator('#count').innerText(),/1 task/);
               assert.deepEqual(errors,[]);
               await page.close();
               console.log('Planner passed viewport '+viewport.width);
