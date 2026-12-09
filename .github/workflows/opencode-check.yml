@@ -13,21 +13,45 @@ jobs:
       - name: Verify inference
         env:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          OPENCODE_API_TIER: ${{ vars.OPENCODE_API_TIER }}
         run: |
           python - <<'PY'
-          import os, json, urllib.request, urllib.error
-          key = os.environ.get("OPENCODE_API_KEY")
+          import os, json, urllib.request, urllib.error, sys
+          key=os.environ.get("OPENCODE_API_KEY","").strip()
           if not key:
-              raise SystemExit("OPENCODE_API_KEY is missing")
-          req = urllib.request.Request("https://opencode.ai/inference/openai/v1/chat/completions", data=json.dumps({"model":"kimi-k3","messages":[{"role":"user","content":"Say hi"}]}).encode(), headers={"Authorization":"Bearer "+key,"Content-Type":"application/json"})
+              sys.exit("OPENCODE_API_KEY missing from GitHub Actions secrets")
+          tier=os.environ.get("OPENCODE_API_TIER","console").lower().strip() or "console"
+          endpoints={
+            "console":"https://opencode.ai/inference/openai/v1/chat/completions",
+            "go":"https://opencode.ai/inference/go/openai/v1/chat/completions"
+          }
+          if tier not in endpoints:
+              sys.exit("Invalid OPENCODE_API_TIER. Supported: console, go")
+          req=urllib.request.Request(
+            endpoints[tier],
+            data=json.dumps({"model":"kimi-k3","messages":[{"role":"user","content":"Reply with OK"}]}).encode("utf-8"),
+            headers={"Authorization":"Bearer "+key,"Content-Type":"application/json","User-Agent":"NX-Tools-EOD/2"},
+            method="POST"
+          )
+          print("Testing OpenCode "+tier+" inference (model: kimi-k3)")
           try:
               with urllib.request.urlopen(req, timeout=60) as response:
-                  result = json.load(response)
+                  result=json.load(response)
           except urllib.error.HTTPError as e:
-              raise SystemExit(f"OpenCode HTTP {e.code}")
+              print("OpenCode HTTP",e.code)
+              if e.code==403:
+                  if tier=="console":
+                      sys.exit("Provider rejected inference (403). OpenCode free-tier models are app-only for external clients. Use an API key with eligible paid-model access, or set OPENCODE_API_TIER=go and use a valid Go key. No key values were logged.")
+                  sys.exit("OpenCode Go rejected access (403). Verify your Go subscription and key permissions. No key values were logged.")
+              if e.code==401: sys.exit("OpenCode rejected the API key (401): replace OPENCODE_API_KEY.")
+              if e.code==402: sys.exit("OpenCode reported insufficient balance (402).")
+              if e.code==429: sys.exit("OpenCode rate limit reached (429).")
+              sys.exit("OpenCode API error; status="+str(e.code))
           except urllib.error.URLError:
-              raise SystemExit("OpenCode network connection failed")
-          if not result.get("choices", [{}])[0].get("message", {}).get("content"):
-              raise SystemExit("Empty inference response")
-          print("OpenCode inference connectivity verified")
+              sys.exit("OpenCode network connection failed")
+          choices=result.get("choices") or []
+          content=((choices[0].get("message") or {}).get("content") if choices else None)
+          if not isinstance(content,str) or not content.strip():
+              sys.exit("Inference returned an empty answer")
+          print("OpenCode API verified: non-empty inference response")
           PY
