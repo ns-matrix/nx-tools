@@ -146,6 +146,10 @@
       {
         "version": "2.0",
         "path": "apps/task-planner/v2/index.html"
+      },
+      {
+        "version": "2.1",
+        "path": "apps/task-planner/v2.1/index.html"
       }
     ]
   }
