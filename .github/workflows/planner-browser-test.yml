@@ -31,7 +31,8 @@ jobs:
               await page.locator('#quick').fill('Tested 2 modules using Playwright');
               await page.locator('#quickSave').click();
               await page.locator('#generate').click();
-              assert.match(await page.locator('#report').inputValue(),/2 modules/);
+              assert.match(await page.locator('#report').inputValue(),/2 modules/, 'manual EOD should contain saved note');
+              
               await page.reload();
               assert.match(await page.locator('#count').innerText(),/1 tasks/);
               await page.getByText('Personal profile & preferences').click();
