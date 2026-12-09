@@ -128,5 +128,17 @@
         ]
       }
     ]
+  },
+  {
+    "id": "task-planner",
+    "name": "Daily Task Planner & EOD",
+    "description": "Daily work log, scheduled EOD reports and CSV export",
+    "icon": "📋",
+    "versions": [
+      {
+        "version": "1.0",
+        "path": "apps/task-planner/v1/index.html"
+      }
+    ]
   }
 ]
