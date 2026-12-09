@@ -32,6 +32,7 @@ jobs:
                 await route.fulfill({status:200,headers:{'access-control-allow-origin':'*'},json:path.endsWith('/models')?{data:[{id:'openrouter/free'}]}:{model:'mock-model',choices:[{message:{content:'Tested 2 modules using Playwright.'}}],usage:{total_tokens:20}}});
               });
               await page.goto('http://127.0.0.1:8080/apps/task-planner/v3/index.html');
+              await page.locator('[data-page="0"]').click();
               assert.deepEqual(errors,[]);
               await page.locator('#quick').fill('Tested 2 modules using Playwright');
               await page.locator('#quickSave').click();
@@ -64,10 +65,8 @@ jobs:
                 assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'No horizontal overflow on tab '+tab);
               }
               await page.locator('[data-page="0"]').click();
-              await page.locator('#prevDay').click();
-              assert.match(await page.locator('#count').innerText(),/0 tasks/);
-              await page.locator('#todayDay').click();
-              assert.match(await page.locator('#count').innerText(),/1 task/);
+              assert.equal(await page.locator('#quick').isVisible(),true);
+              assert.equal(await page.locator('#prevDay').count(),0);
               assert.deepEqual(errors,[]);
               await page.close();
               console.log('Planner passed viewport '+viewport.width);
