@@ -31,6 +31,7 @@ jobs:
               await page.locator('#quick').fill('Tested 2 modules using Playwright');
               await page.locator('#quickSave').click();
               await page.locator('#generate').click();
+              console.log('DEBUG',viewport.width,await page.locator('#count').innerText(),await page.locator('#status').innerText(),await page.locator('#report').inputValue(), await page.evaluate(()=>localStorage.getItem('nx-eod-v1')));
               assert.match(await page.locator('#report').inputValue(),/2 modules/, 'manual EOD should contain saved note');
               
               await page.reload();
