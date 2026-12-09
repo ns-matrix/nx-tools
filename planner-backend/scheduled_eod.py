@@ -46,7 +46,7 @@ except (urllib.error.HTTPError, urllib.error.URLError, ValueError, KeyError, Ind
         if t.get('how'): phrase+=' using '+str(t['how']).strip()
         if t.get('out'): phrase+=' — '+str(t['out']).strip()
         return phrase.strip()
-    output='[Offline draft: AI unavailable — not AI-generated]\\n'+'\\n'.join('- '+task_line(t) for t in tasks if task_line(t))
+    output='[Offline draft: AI unavailable — not AI-generated]\n'+'\n'.join('- '+task_line(t) for t in tasks if task_line(t))
 
 def safe(v):
     v=str(v or '')
