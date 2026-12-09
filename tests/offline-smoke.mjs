@@ -12,7 +12,7 @@ try{
   assert.match(await page.locator('h1').innerText(),/My applications/);
   await page.waitForFunction(()=>navigator.serviceWorker.controller!==null,{timeout:30000});
   // Follow the version selected by the application catalog rather than a stale hardcoded path.
-  const catalog=await page.evaluate(async()=>{const response=await fetch('apps.json');assert.ok(response.ok);return response.json()});
+  const catalog=await page.evaluate(async()=>{const response=await fetch('apps.json');if(!response.ok)throw Error('App catalog HTTP '+response.status);return response.json()});
   const editor=catalog.find(app=>app.id==='document-editor');
   assert.ok(editor,'Document Editor must exist in the catalog');
   const latest=[...editor.versions].sort((a,b)=>b.version.localeCompare(a.version,undefined,{numeric:true}))[0];
