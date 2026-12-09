@@ -1,6 +1,9 @@
 name: OpenCode API connectivity
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/opencode-check.yml'
 permissions:
   contents: read
 jobs:
@@ -12,13 +15,18 @@ jobs:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
         run: |
           python - <<'PY'
-          import os, json, urllib.request
+          import os, json, urllib.request, urllib.error
           key = os.environ.get("OPENCODE_API_KEY")
           if not key:
               raise SystemExit("OPENCODE_API_KEY is missing")
           req = urllib.request.Request("https://opencode.ai/inference/openai/v1/chat/completions", data=json.dumps({"model":"kimi-k3","messages":[{"role":"user","content":"Say hi"}]}).encode(), headers={"Authorization":"Bearer "+key,"Content-Type":"application/json"})
-          with urllib.request.urlopen(req, timeout=60) as response:
-              result = json.load(response)
+          try:
+              with urllib.request.urlopen(req, timeout=60) as response:
+                  result = json.load(response)
+          except urllib.error.HTTPError as e:
+              raise SystemExit(f"OpenCode HTTP {e.code}")
+          except urllib.error.URLError:
+              raise SystemExit("OpenCode network connection failed")
           if not result.get("choices", [{}])[0].get("message", {}).get("content"):
               raise SystemExit("Empty inference response")
           print("OpenCode inference connectivity verified")
