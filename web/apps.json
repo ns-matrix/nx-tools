@@ -150,6 +150,10 @@
       {
         "version": "2.1",
         "path": "apps/task-planner/v2.1/index.html"
+      },
+      {
+        "version": "3.0",
+        "path": "apps/task-planner/v3/index.html"
       }
     ]
   }
