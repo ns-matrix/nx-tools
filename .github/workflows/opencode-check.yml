@@ -1,4 +1,4 @@
-name: OpenCode API connectivity
+name: OpenRouter API connectivity
 on:
   workflow_dispatch:
   push:
@@ -10,31 +10,23 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - name: Verify online OpenCode inference
+      - name: Verify online OpenRouter inference
         env:
-          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
-          OPENCODE_API_TIER: ${{ vars.OPENCODE_API_TIER }}
-          OPENCODE_MODEL: ${{ vars.OPENCODE_MODEL }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL }}
         shell: bash
         run: |
           python - <<'PY'
           import json, os, sys, urllib.error, urllib.request
-          key = (os.getenv("OPENCODE_API_KEY") or "").strip()
+          key = (os.getenv("OPENROUTER_API_KEY") or "").strip()
           if not key:
-              sys.exit("ERROR: GitHub secret OPENCODE_API_KEY is missing.")
-          tier = (os.getenv("OPENCODE_API_TIER") or "console").strip().lower()
-          endpoints = {
-              "console": "https://opencode.ai/inference/openai/v1/chat/completions",
-              "go": "https://opencode.ai/inference/go/openai/v1/chat/completions",
-          }
-          if tier not in endpoints:
-              sys.exit("ERROR: OPENCODE_API_TIER must be console or go.")
-          model = (os.getenv("OPENCODE_MODEL") or "kimi-k3").strip()
-          if not model or len(model) > 100 or not all(c.isascii() and (c.isalnum() or c in "-._") for c in model):
-              sys.exit("ERROR: Invalid OPENCODE_MODEL.")
-          print(f"Online inference test: tier={tier}, model={model}", flush=True)
+              sys.exit("ERROR: GitHub secret OPENROUTER_API_KEY is missing.")
+          model = (os.getenv("OPENROUTER_MODEL") or "openrouter/free").strip()
+          if not model or len(model) > 100 or not all(c.isascii() and (c.isalnum() or c in "-._/:") for c in model):
+              sys.exit("ERROR: Invalid OPENROUTER_MODEL.")
+          print(f"Online inference test: model={model}", flush=True)
           request = urllib.request.Request(
-              endpoints[tier],
+              "https://openrouter.ai/api/v1/chat/completions",
               data=json.dumps({"model": model, "messages": [{"role": "user", "content": "Reply OK"}]}).encode(),
               headers={"Authorization": "Bearer " + key, "Content-Type": "application/json", "User-Agent": "NX-Tools-Online-Check/3"},
               method="POST",
@@ -54,11 +46,11 @@ jobs:
                           category = candidate
               except (ValueError, UnicodeError):
                   pass
-              print(f"OpenCode API returned HTTP {error.code}; error type: {category}", flush=True)
+              print(f"OpenRouter API returned HTTP {error.code}; error type: {category}", flush=True)
               if error.code == 403:
-                  sys.exit("Access denied online (403). Check OpenCode workspace/key permissions, selected model entitlement, subscription and region. A network or offline fix cannot override provider authorization.")
+                  sys.exit("Access denied online (403). Check OpenRouter key permissions and model availability. A network or offline fix cannot override provider authorization.")
               if error.code == 401:
-                  sys.exit("Authentication failed (401). Verify OPENCODE_API_KEY secret.")
+                  sys.exit("Authentication failed (401). Verify OPENROUTER_API_KEY secret.")
               if error.code == 402:
                   sys.exit("Insufficient account credits (402). Check billing.")
               if error.code == 429:
@@ -72,5 +64,5 @@ jobs:
           content = choices[0].get("message", {}).get("content") if isinstance(choices, list) and choices else None
           if not isinstance(content, str) or not content.strip():
               sys.exit("Provider returned success but no response content.")
-          print("PASS: OpenCode answered the online inference request.", flush=True)
+          print("PASS: OpenRouter answered the online inference request.", flush=True)
           PY
