@@ -1,0 +1,26 @@
+name: Daily AI EOD
+on:
+  schedule:
+    - cron: '0 12 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      date:
+        description: 'Work date YYYY-MM-DD (blank = today IST)'
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: planner-eod
+  cancel-in-progress: false
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate private EOD
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          DATA_TOKEN: ${{ secrets.PLANNER_DATA_TOKEN }}
+          DATA_REPO: ${{ vars.PLANNER_DATA_REPO }}
+          WORK_DATE: ${{ inputs.date }}
+        run: python planner-backend/scheduled_eod.py
