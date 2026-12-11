@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/nx-pixel.svg" width="112" alt="NX Tools pixel logo"></p>
+<p align="center"><a href="https://ns-matrix.github.io/nx-tools/"><img src="assets/nx-tools-logo.webp" width="128" alt="NX Tools official neon toolbox logo"></a></p>
 <h1 align="center">NX Tools</h1>
 <p align="center"><strong>Build once. Deploy automatically. Run anywhere.</strong></p>
 <p align="center">Offline-first modular web workspace and automated Android WebView APK factory by NX Matrix.</p>
