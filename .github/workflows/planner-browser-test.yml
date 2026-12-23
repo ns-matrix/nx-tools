@@ -5,6 +5,7 @@ on:
     paths:
       - 'web/apps/task-planner/**'
       - '.github/workflows/planner-browser-test.yml'
+      - 'tests/eod-v4-*.cjs'
 permissions:
   contents: read
 jobs:
@@ -15,6 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: node tests/eod-v4-core.cjs
       - run: npm install --no-save playwright
       - run: npx playwright install --with-deps chromium
       - run: |
@@ -73,3 +75,8 @@ jobs:
             }
           } finally {await browser.close()}
           JS
+
+      - name: EOD Studio v4 browser tests
+        run: |
+          python -m http.server 8080 --directory web >/tmp/eod-v4-server.log 2>&1 &
+          node tests/eod-v4-browser.cjs
