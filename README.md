@@ -143,3 +143,25 @@ Open Daily Task Planner & EOD, then select version 4.0. It provides a responsive
 ## EOD Studio v4.1 — Apps Script connection
 
 Version 4.1 adds an alternative to Google OAuth: deploy the generic Apps Script backend, configure a private spreadsheet ID and random sync token, and enter the deployment URL in Skills & Connections. It supports authenticated connection testing, selected-day report/QA save and retrieval, revision checks, and local sync activity logs. Existing v4 data remains available through the same local storage. See [Apps Script setup](integrations/apps-script/README.md). Live authorization must be configured in your own Google account.
+
+
+## EOD Studio 5.0 — daily planning and verified reporting
+
+Open the latest Task Planner in NX Tools or `/apps/task-planner/v5/index.html`. Existing V4.1 remains available. V5 uses the same browser data key to retain existing local notes, QA cases and EOD history on the same origin. Export a JSON backup before switching versions.
+
+### Workflow
+
+1. Generate today's plan from focus notes using offline parsing or your configured LLM. Recurring tasks appear once per working day when the app is open; edit the templates in Settings. Carry forward pending tasks explicitly. AI suggestions are plans, never completed work.
+2. Track planned, in-progress, blocked, done and deferred work, with priority, category and estimated minutes. Before completing a task, supply action/impact verb, actual work, actual method and verified outcome (numeric only if known). Record blockers separately.
+3. Draft EOD from verified completed tasks and saved work notes; review before saving. The existing eight-column history and QA tools remain. Export daily tasks (CSV), a selected day's EOD (Markdown), monthly EOD CSV or a full JSON backup including routines and tasks. Import backup/CSV from older releases.
+4. Local browser storage is per origin/device/browser profile; persistent-storage requests are best effort. Download backups regularly and transfer via JSON import. Network access is optional except when invoking a configured AI provider or syncing Google Sheets. Review work data for confidentiality before using third-party LLMs. Existing Apps Script and OAuth sync continues for EOD/QA; individual daily-plan tasks and templates remain local and in backup/task exports.
+
+### Design research
+
+- [Todoist recurring dates](https://www.todoist.com/help/articles/introduction-to-recurring-dates-YUYVJJAV): configurable routines.
+- [Sunsama](https://www.sunsama.com/): guided planning and time estimates.
+- [Structured](https://structured.app/): AI-assisted breakdown of notes into tasks.
+- [Obsidian](https://obsidian.md/): local-first, user-portable data.
+- [TickTick](https://ticktick.com/): priority and progress views.
+
+Architecture: `planner.js` validates plans, statuses and verified outcomes; `core.js` transforms actuals into EOD text and handles portable history; `app.js` owns local persistence, UI, optional LLM and sync; `index.html`/`style.css` provide responsive views. Core and Chromium tests cover routine deduplication, carry-forward, evidence requirements, AI suggestions, EOD, import/export and desktop/mobile behavior.
