@@ -123,3 +123,19 @@ Required Actions secrets: `NX_KEYSTORE_BASE64`, `NX_KEYSTORE_PASSWORD`, `NX_KEY_
 Offline operation requires a successful initial download of all dependencies. Local browser storage may be cleared by the OS or user; maintain backups. GitHub Pages is public static hosting, not a private authentication backend. Android installation requires user confirmation. CI smoke tests do not replace physical device testing.
 
 <p align="center"><strong>NX Matrix · Modular architecture · Automated delivery</strong></p>
+
+
+## EOD Studio v4.0
+
+Open Daily Task Planner & EOD, then select version 4.0. It provides a responsive daily workspace, recurring activity checklist, application-specific AI test plans, reviewable bullet-point EOD reports, dated history, CSV and JSON backups and Google Sheets integration.
+
+- Existing v3 records are copied on first v4 launch (same browser/origin). The old version is untouched. Use **Import missing v3 dates** to copy additional days. CSV and JSON imports skip dates that already exist.
+- Add work notes or structured entries. Use **Test checklist** to generate proposed cases with your configured OpenAI-compatible LLM or use offline templates. Enter actual observations before recording a result.
+- In **EOD report**, generate an offline or AI draft, review and save. Report sections follow the eight-column monthly EOD format. AI may make mistakes; verify the report against original notes and test results.
+- Monthly CSV includes every date, including weekends, leave, missing updates and future weekdays. Exports may include drafts. JSON backup contains day records but excludes credentials and connection settings.
+- In Skills & connections configure an approved API provider, base URL and model. New keys are session-only; previous v3 saved keys may be prefilled from that app's existing local settings. LLM calls require explicit action; optional timed offline drafts run only while the page is open.
+- To save to Sheets, enable Google Sheets API, create a Google OAuth **web** client with the app origin (e.g. `https://ns-matrix.github.io`) as an authorized JavaScript origin, configure consent/test users, and enter the client ID and a private spreadsheet URL with a dedicated blank EOD tab. Connect via Google, then use **Save to Google Sheets** on a reviewed report. Rows are appended or replaced after date matching and explicit confirmation; this is one-way manual sync, not continuous bidirectional synchronization. For restricted environments use **Copy Sheets row**, **Open Google Sheets**, or CSV import instead. OAuth tokens remain in memory. See [Google authorization](https://developers.google.com/identity/oauth2/web/guides/use-token-model) and [Sheets API](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets.values/update).
+- Do not commit personal reports, work notes or credentials to this public repository. Only send data to systems authorized by your organization. Local browser storage is not encrypted.
+- Previous planner versions remain available from the NX Tools launcher.
+- Local tests: `node tests/eod-v4-core.cjs`; start `python -m http.server 8080 --directory web` and run `node tests/eod-v4-browser.cjs` with Playwright Chromium installed.
+

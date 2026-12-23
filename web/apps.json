@@ -132,7 +132,7 @@
   {
     "id": "task-planner",
     "name": "Daily Task Planner & EOD",
-    "description": "Daily work log, scheduled EOD reports and CSV export",
+    "description": "Local daily workspace, AI EOD reports, QA checklists and Google Sheets export",
     "icon": "📋",
     "versions": [
       {
@@ -154,6 +154,15 @@
       {
         "version": "3.0",
         "path": "apps/task-planner/v3/index.html"
+      },
+      {
+        "version": "4.0",
+        "path": "apps/task-planner/v4/index.html",
+        "dependencies": [
+          "apps/task-planner/v4/style.css",
+          "apps/task-planner/v4/core.js",
+          "apps/task-planner/v4/app.js"
+        ]
       }
     ]
   }
