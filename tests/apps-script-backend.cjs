@@ -1,0 +1,26 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const token='a'.repeat(64),props={NX_SYNC_TOKEN:token,NX_SPREADSHEET_ID:'test-spreadsheet'};
+let sheet=null,revision=0,writes=0,held=false;
+const grid=[];
+function range(row,col,rows=1,cols=1){return {setFontWeight(){return this},setBackground(){return this},setWrap(){return this},setNumberFormat(){return this},setValues(values){writes++;for(let i=0;i<values.length;i++){grid[row+i-1]??=[];for(let j=0;j<values[i].length;j++)grid[row+i-1][col+j-1]=values[i][j]}return this},getValues(){return Array.from({length:rows},(_,i)=>Array.from({length:cols},(_,j)=>grid[row+i-1]?.[col+j-1]??''))},getDisplayValues(){return this.getValues().map(r=>r.map(String))}}}
+const newSheet={getLastRow:()=>grid.length,getRange:range,setFrozenRows(){},setColumnWidth(){}};
+const context=vm.createContext({ContentService:{MimeType:{JSON:'json'},createTextOutput(text){return {text,setMimeType(){return this}}}},PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k]})},SpreadsheetApp:{openById(id){assert.equal(id,'test-spreadsheet');return{getSheetByName:()=>sheet,insertSheet:()=>sheet=newSheet}},flush(){}},LockService:{getScriptLock:()=>({tryLock(){held=true;return true},hasLock(){return held},releaseLock(){held=false}})},Utilities:{getUuid:()=>String(++revision)}});
+vm.runInContext(fs.readFileSync('integrations/apps-script/Code.gs','utf8'),context);
+const call=(action,extra={},key=token)=>JSON.parse(context.doPost({postData:{contents:JSON.stringify({protocol:1,action,token:key,...extra})}}).text);
+assert.equal(JSON.parse(context.doGet().text).service,'nx-eod-sync');
+assert.equal(call('ping',{},'wrong').code,'UNAUTHORIZED');
+assert.equal(writes,0);
+assert.equal(call('ping').ok,true);
+assert.equal(writes,0);
+const date='2026-12-23',report={routine:'Tested login',deliverables:'=1+1',impact:'1/1 passed',blockers:'',goals:'',remarks:''},test={id:'case1',project:'Demo',kind:'test',title:'Login',steps:'Open app',expected:'Home loads',status:'Passed',actual:'Home loaded',evidence:''};
+const payload={date,status:'Working',report,reviewed:true,tests:[test]};
+assert.equal(call('get',{date}).record,null);
+const first=call('put',{date,payload,expectedRevision:null});assert.equal(first.ok,true);assert.equal(first.testCount,1);assert.equal(grid.length,2);assert.equal(grid[1][3],"'=1+1");
+const result=call('get',{date});assert.deepEqual(result.record.payload,payload);
+assert.equal(call('put',{date,payload,expectedRevision:null}).code,'CONFLICT');
+const second=call('put',{date,payload:{...payload,tests:[]},expectedRevision:first.revision});assert.equal(second.ok,true);assert.equal(grid.length,2);
+assert.equal(call('get',{date}).record.payload.tests.length,0);
+assert.equal(call('put',{date,payload:{...payload,reviewed:false},expectedRevision:second.revision}).code,'INVALID_DATA');
+assert.equal(call('get',{date:'2026-02-31'}).code,'INVALID_DATE');
+assert.equal(held,false);
+console.log('PASS: Apps Script health, authentication, private-sheet config, no-write ping, date upsert, revision conflicts, payload validation, formula-safe cells.');

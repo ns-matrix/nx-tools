@@ -139,3 +139,7 @@ Open Daily Task Planner & EOD, then select version 4.0. It provides a responsive
 - Previous planner versions remain available from the NX Tools launcher.
 - Local tests: `node tests/eod-v4-core.cjs`; start `python -m http.server 8080 --directory web` and run `node tests/eod-v4-browser.cjs` with Playwright Chromium installed.
 
+
+## EOD Studio v4.1 — Apps Script connection
+
+Version 4.1 adds an alternative to Google OAuth: deploy the generic Apps Script backend, configure a private spreadsheet ID and random sync token, and enter the deployment URL in Skills & Connections. It supports authenticated connection testing, selected-day report/QA save and retrieval, revision checks, and local sync activity logs. Existing v4 data remains available through the same local storage. See [Apps Script setup](integrations/apps-script/README.md). Live authorization must be configured in your own Google account.
