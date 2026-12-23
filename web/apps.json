@@ -132,7 +132,7 @@
   {
     "id": "task-planner",
     "name": "Daily Task Planner & EOD",
-    "description": "Offline daily workspace, AI EOD reports, QA checklists and Apps Script / Google Sheets sync",
+    "description": "Local-first AI daily planner, EOD reports, QA checklists and optional Google Sheets sync",
     "icon": "📋",
     "versions": [
       {
@@ -171,6 +171,16 @@
           "apps/task-planner/v4.1/style.css",
           "apps/task-planner/v4.1/core.js",
           "apps/task-planner/v4.1/app.js"
+        ]
+      },
+      {
+        "version": "5.0",
+        "path": "apps/task-planner/v5/index.html",
+        "dependencies": [
+          "apps/task-planner/v5/style.css",
+          "apps/task-planner/v5/planner.js",
+          "apps/task-planner/v5/core.js",
+          "apps/task-planner/v5/app.js"
         ]
       }
     ]

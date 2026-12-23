@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict'),P=require('../web/apps/task-planner/v5/planner.js'),C=require('../web/apps/task-planner/v5/core.js');
+const a=P.create({title:'Test app',project:'QA',category:'Routine',priority:'High',minutes:30,method:'Playwright',expected:'Pass/fail evidence'}),list=[];
+assert.equal(a.status,'Planned');assert.equal(P.append(list,[a]),1);assert.equal(P.append(list,[a]),0);
+assert.equal(P.stats(list).done,0);assert.match(C.makeDraft({...C.blankDay(),todo:list}).goals,/Continue: Test app/);assert.equal(C.makeDraft({...C.blankDay(),todo:list}).routine,'');
+a.status='Done';assert.ok(P.issue(a));assert.equal(P.stats(list).done,0);
+Object.assign(a,{verb:'Validated',actualWhat:'login workflow',actualHow:'Playwright',output:'3/3 tests passed'});assert.equal(P.issue(a),'');assert.equal(P.stats(list).done,1);assert.match(C.makeDraft({...C.blankDay(),todo:list}).routine,/Validated login workflow using Playwright — 3\/3 tests passed/);
+const b=P.create({title:'Implement API logs',project:'QA',priority:'High',minutes:45});b.status='Blocked';b.blocker='Service unavailable';assert.match(C.makeDraft({...C.blankDay(),todo:[b]}).blockers,/Service unavailable/);assert.equal(C.makeDraft({...C.blankDay(),todo:[b]}).deliverables,'');
+const days={'2026-12-21':{todo:[b]},'2026-12-22':{todo:P.carry([{...b,day:'2026-12-21'}])}};
+assert.equal(P.unresolved(days,'2026-12-23').length,1);assert.equal(P.unresolved(days,'2026-12-23')[0].day,'2026-12-22');
+const restored=C.cleanBackup({version:4,days:{'2026-12-23':{...C.blankDay(),todo:[a,b]}}});assert.equal(restored['2026-12-23'].todo.length,2);assert.equal(restored['2026-12-23'].todo[0].output,'3/3 tests passed');
+assert.throws(()=>P.parseAI([{title:'broken'}]));
+assert.equal(P.parseAI([{title:'Build plan',project:'QA',category:'Routine',priority:'High',minutes:20,method:'Review',expected:'Plan',status:'Done',actualWhat:'Invented'}])[0].status,'Planned');
+assert.equal(P.routine(P.TEMPLATES).length,4);
+console.log('PASS: recurring tasks, deduplication, completion evidence, blockers, carry-forward, AI validation, EOD and backup.');
